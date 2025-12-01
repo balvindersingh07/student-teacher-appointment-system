@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View Appointments</title>
+    <link rel="stylesheet" href="/style.css">
+
+    <style>
+        .container{
+            margin-left: 260px;
+            padding: 30px;
+        }
+
+        .title{
+            font-size: 26px;
+            font-weight: bold;
+            color: #2d6cdf;
+        }
+
+        .appointment-card{
+            background: #fff;
+            padding: 20px;
+            margin-top: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 8px rgba(0,0,0,0.1);
+        }
+
+        .btn-approve{
+            background: green;
+            color: #fff;
+            padding: 8px 14px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .btn-reject{
+            background: red;
+            color: #fff;
+            padding: 8px 14px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .btn-approve:hover{ background: #0f7a0f; }
+        .btn-reject:hover{ background: #c41212; }
+    </style>
+
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <a href="/teacher/dashboard.html">Home</a>
+        <a href="/teacher/schedule.html">Schedule Appointment</a>
+        <a href="/teacher/appointments.html">View Appointments</a>
+        <a href="/teacher/messages.html">Messages</a>
+        <a href="/auth/login.html">Logout</a>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="container">
+
+        <h2 class="title">All Appointments</h2>
+
+        <div id="appointmentList">Loading appointments...</div>
+
+    </div>
+
+
+<!-- ========================================================= -->
+<!--                 FIREBASE REQUIRED SCRIPTS                 -->
+<!-- ========================================================= -->
+
+<!-- Firebase Core -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+<!-- Firebase Config -->
+<script src="/config/firebase-config.js"></script>
+
+<!-- Global App Logic -->
+<script src="/app.js"></script>
+
+<script>
+
+// ====================================================
+//      AUTH GUARD → ONLY TEACHERS CAN ACCESS
+// ====================================================
+auth.onAuthStateChanged(async user => {
+    if (!user) return window.location.href = "/auth/login.html";
+
+    const u = await db.collection("users").doc(user.uid).get();
+    if (!u.exists || u.data().role !== "teacher") {
+        return window.location.href = "/auth/login.html";
+    }
+
+    loadAppointments(user.uid);
+});
+
+
+// ====================================================
+//      LOAD APPOINTMENTS FOR THIS TEACHER (by UID)
+// ====================================================
+function loadAppointments(teacherId) {
+
+    db.collection("appointments")
+        .where("teacherId", "==", teacherId)
+        .orderBy("createdAt", "desc")
+        .onSnapshot(snapshot => renderAppointments(snapshot));
+}
+
+
+// ====================================================
+//                RENDER APPOINTMENTS
+// ====================================================
+async function renderAppointments(snapshot) {
+
+    const container = document.getElementById("appointmentList");
+
+    if (snapshot.empty) {
+        container.innerHTML = "<p>No appointments found.</p>";
+        return;
+    }
+
+    let html = "";
+
+    for (const doc of snapshot.docs) {
+        const a = doc.data();
+
+        // GET STUDENT NAME
+        let studentName = a.studentId;
+        const s = await db.collection("students").doc(a.studentId).get();
+
+        if (s.exists) {
+            studentName = s.data().name || s.data().fullname || "Student";
+        }
+
+        html += `
+            <div class="appointment-card">
+                <p><b>Student:</b> ${studentName}</p>
+                <p><b>Date:</b> ${a.date}</p>
+                <p><b>Time:</b> ${a.time}</p>
+                <p><b>Reason:</b> ${a.reason}</p>
+
+                <button class="btn-approve"
+                    onclick="updateAppointmentStatus('${doc.id}', 'approved')">
+                    Approve
+                </button>
+
+                <button class="btn-reject"
+                    onclick="updateAppointmentStatus('${doc.id}', 'cancelled')">
+                    Cancel
+                </button>
+            </div>
+        `;
+    }
+
+    container.innerHTML = html;
+}
+
+</script>
+
+</body>
+</html>

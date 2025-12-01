@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Teacher</title>
+    <link rel="stylesheet" href="/style.css">
+
+    <style>
+        .container{
+            margin-left: 260px;
+            padding: 30px;
+        }
+
+        .title{
+            font-size: 26px;
+            font-weight: bold;
+            color: #2d6cdf;
+        }
+
+        .form-box{
+            background: #fff;
+            padding: 25px;
+            margin-top: 25px;
+            border-radius: 12px;
+            width: 450px;
+            box-shadow: 0 0 8px rgba(0,0,0,0.1);
+        }
+
+        label{
+            font-weight: bold;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        input{
+            width: 100%;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            margin-bottom: 15px;
+        }
+
+        .btn-add{
+            padding: 12px;
+            width: 100%;
+            background: #2d6cdf;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .btn-add:hover{
+            background: #1f54b6;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <a href="/admin/dashboard.html">Dashboard</a>
+        <a href="/admin/add-teacher.html">Add Teacher</a>
+        <a href="/admin/manage-teachers.html">Update/Delete Teacher</a>
+        <a href="/admin/approve-students.html">Approve Students</a>
+        <a href="/admin/appointments.html">View Appointments</a>
+        <a href="/admin/messages.html">Messages</a>
+        <a href="/auth/login.html">Logout</a>
+    </div>
+
+    <!-- MAIN -->
+    <div class="container">
+        <h2 class="title">Add Teacher</h2>
+
+        <div class="form-box">
+            <label>Teacher Name</label>
+            <input type="text" id="name">
+
+            <label>Department</label>
+            <input type="text" id="department">
+
+            <label>Subject</label>
+            <input type="text" id="subject">
+
+            <label>Email</label>
+            <input type="email" id="email">
+
+            <button class="btn-add" onclick="addTeacher()">Add Teacher</button>
+        </div>
+    </div>
+
+    <!-- Firebase Core -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+    <!-- Firebase Config -->
+    <script src="/config/firebase-config.js"></script>
+
+    <!-- Global Logic -->
+    <script src="/app.js"></script>
+
+<script>
+function addTeacher() {
+    const name = document.getElementById("name").value.trim();
+    const department = document.getElementById("department").value.trim();
+    const subject = document.getElementById("subject").value.trim();
+    const email = document.getElementById("email").value.trim();
+
+    if (!name || !department || !subject || !email) {
+        alert("Please fill all fields.");
+        return;
+    }
+
+    db.collection("teachers").add({
+        name,
+        department,
+        subject,
+        email,
+        createdAt: new Date()
+    })
+    .then(() => {
+        alert("Teacher Added Successfully!");
+        document.getElementById("name").value = "";
+        document.getElementById("department").value = "";
+        document.getElementById("subject").value = "";
+        document.getElementById("email").value = "";
+    })
+    .catch(err => alert(err.message));
+}
+</script>
+
+</body>
+</html>

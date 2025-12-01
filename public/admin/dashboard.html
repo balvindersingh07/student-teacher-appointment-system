@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard</title>
+
+    <!-- Only ONE correct CSS link -->
+    <link rel="stylesheet" href="/style.css">
+
+    <style>
+        .sidebar{
+            width: 250px;
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            background: #5a0443;
+            padding-top: 40px;
+            color: white;
+        }
+
+        .sidebar a{
+            display: block;
+            padding: 15px 20px;
+            color: white;
+            font-size: 18px;
+            text-decoration: none;
+        }
+
+        .sidebar a:hover{ background: #1f54b6; }
+
+        .main{
+            margin-left: 260px;
+            padding: 30px;
+        }
+
+        .title{
+            font-size: 28px;
+            font-weight: bold;
+            color: #2d6cdf;
+        }
+
+        .cards{
+            margin-top: 20px;
+            display: flex;
+            gap: 20px;
+        }
+
+        .card{
+            flex: 1;
+            background: #fff;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        .card h3{
+            font-size: 22px;
+            margin-bottom: 10px;
+        }
+
+        .card p{
+            font-size: 32px;
+            font-weight: bold;
+            color: #2d6cdf;
+        }
+    </style>
+
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <a href="/admin/dashboard.html">Dashboard</a>
+        <a href="/admin/add-teacher.html">Add Teacher</a>
+        <a href="/admin/manage-teachers.html">Update/Delete Teacher</a>
+        <a href="/admin/approve-students.html">Approve Students</a>
+        <a href="/admin/appointments.html">View Appointments</a>
+        <a href="/admin/messages.html">Messages</a>
+        <a href="/auth/login.html">Logout</a>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main">
+        <h2 class="title">Admin Dashboard</h2>
+
+        <div class="cards">
+            <div class="card">
+                <h3>Total Students</h3>
+                <p id="totalStudents">0</p>
+            </div>
+
+            <div class="card">
+                <h3>Approved Students</h3>
+                <p id="approvedStudents">0</p>
+            </div>
+
+            <div class="card">
+                <h3>Total Teachers</h3>
+                <p id="totalTeachers">0</p>
+            </div>
+
+            <div class="card">
+                <h3>Pending Appointments</h3>
+                <p id="pendingAppointments">0</p>
+            </div>
+        </div>
+    </div>
+
+<!-- Firebase Core -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+<!-- Firebase Config -->
+<script src="/config/firebase-config.js"></script>
+
+<!-- App Logic -->
+<script src="/app.js"></script>
+
+<script>
+auth.onAuthStateChanged(async user => {
+    if (!user) return window.location.href = "/auth/login.html";
+
+    const u = await db.collection("users").doc(user.uid).get();
+    if (!u.exists || u.data().role !== "admin")
+        return window.location.href = "/auth/login.html";
+
+    loadDashboardCounts();
+});
+
+function loadDashboardCounts() {
+    db.collection("students").onSnapshot(s => {
+        document.getElementById("totalStudents").innerText = s.size;
+    });
+
+    db.collection("students").where("status","==","approved")
+    .onSnapshot(s => {
+        document.getElementById("approvedStudents").innerText = s.size;
+    });
+
+    db.collection("teachers").onSnapshot(s => {
+        document.getElementById("totalTeachers").innerText = s.size;
+    });
+
+    db.collection("appointments").where("status","==","pending")
+    .onSnapshot(s => {
+        document.getElementById("pendingAppointments").innerText = s.size;
+    });
+}
+</script>
+
+</body>
+</html>

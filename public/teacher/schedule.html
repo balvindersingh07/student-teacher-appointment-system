@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Schedule Appointment</title>
+
+    <!-- Correct CSS Path -->
+    <link rel="stylesheet" href="/style.css">
+
+    <style>
+        .container{
+            margin-left: 260px;
+            padding: 30px;
+        }
+        
+        .title{
+            font-size: 26px;
+            font-weight: bold;
+            color: #2d6cdf;
+        }
+
+        .form-box{
+            background: #fff;
+            padding: 25px;
+            margin-top: 20px;
+            border-radius: 10px;
+            width: 450px;
+            box-shadow: 0 0 8px rgba(0,0,0,0.1);
+        }
+
+        label{
+            font-weight: bold;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        input, textarea{
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        .submit-btn{
+            width: 100%;
+            padding: 12px;
+            background: #2d6cdf;
+            color: #fff;
+            border: none;
+            cursor: pointer;
+            border-radius: 6px;
+        }
+        .submit-btn:hover{
+            background: #1f54b6;
+        }
+
+        .schedule-card{
+            background: #fff;
+            padding: 15px;
+            margin-top: 12px;
+            border-radius: 8px;
+            box-shadow: 0 0 8px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <a href="/teacher/dashboard.html">Home</a>
+        <a href="/teacher/schedule.html">Schedule Appointment</a>
+        <a href="/teacher/appointments.html">View Appointments</a>
+        <a href="/teacher/messages.html">Messages</a>
+        <a href="/auth/login.html">Logout</a>
+    </div>
+
+    <!-- MAIN SECTION -->
+    <div class="container">
+        <h2 class="title">Schedule Appointment</h2>
+
+        <!-- FORM -->
+        <div class="form-box">
+            <label>Available Date</label>
+            <input type="date" id="date">
+
+            <label>Available Time</label>
+            <input type="time" id="time">
+
+            <label>Note (Optional)</label>
+            <textarea id="note" rows="4"></textarea>
+
+            <button class="submit-btn" onclick="saveTeacherSchedule()">Save Schedule</button>
+        </div>
+
+        <!-- LIST -->
+        <h2 class="title" style="margin-top:30px;">My Added Schedules</h2>
+        <div id="scheduleList">Loading...</div>
+    </div>
+
+
+<!-- ========================================================= -->
+<!--                 FIREBASE REQUIRED SCRIPTS                 -->
+<!-- ========================================================= -->
+
+<!-- Firebase Core -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+<!-- Firebase Config -->
+<script src="/config/firebase-config.js"></script>
+
+<!-- Global App Logic -->
+<script src="/app.js"></script>
+
+
+<script>
+
+// ====================================================
+//      AUTH GUARD → ONLY TEACHERS CAN ACCESS
+// ====================================================
+auth.onAuthStateChanged(async user => {
+
+    if (!user) return window.location.href = "/auth/login.html";
+
+    const u = await db.collection("users").doc(user.uid).get();
+
+    if (!u.exists || u.data().role !== "teacher") {
+        return window.location.href = "/auth/login.html";
+    }
+
+    window.teacherId = user.uid;
+
+    loadMySchedule();
+});
+
+
+// ====================================================
+//      SAVE TEACHER SCHEDULE
+// ====================================================
+function saveTeacherSchedule() {
+
+    const date = document.getElementById("date").value;
+    const time = document.getElementById("time").value;
+    const note = document.getElementById("note").value;
+
+    if (!date || !time) {
+        alert("Please fill date & time!");
+        return;
+    }
+
+    // Uses saveSchedule() from app.js
+    saveSchedule(window.teacherId, date, time, note);
+
+    document.getElementById("date").value = "";
+    document.getElementById("time").value = "";
+    document.getElementById("note").value = "";
+}
+
+
+// ====================================================
+//      LOAD ALL SCHEDULES FOR THIS TEACHER
+// ====================================================
+function loadMySchedule() {
+
+    db.collection("teacher_schedule")
+        .where("teacherId", "==", window.teacherId)
+        .orderBy("createdAt", "desc")
+        .onSnapshot(snapshot => {
+
+            if (snapshot.empty) {
+                document.getElementById("scheduleList").innerHTML =
+                    "<p>No schedules added.</p>";
+                return;
+            }
+
+            let html = "";
+
+            snapshot.forEach(doc => {
+                const s = doc.data();
+
+                html += `
+                    <div class="schedule-card">
+                        <p><b>Date:</b> ${s.date}</p>
+                        <p><b>Time:</b> ${s.time}</p>
+                        <p><b>Note:</b> ${s.note || "No note"}</p>
+                    </div>
+                `;
+            });
+
+            document.getElementById("scheduleList").innerHTML = html;
+        });
+}
+
+</script>
+
+</body>
+</html>

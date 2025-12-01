@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Teachers</title>
+    <link rel="stylesheet" href="/style.css">
+
+    <style>
+        .container{
+            margin-left: 260px;
+            padding: 30px;
+        }
+        .title{
+            font-size: 26px;
+            font-weight: bold;
+            color: #2d6cdf;
+        }
+        .search-box{
+            margin-top: 20px;
+            background: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 8px rgba(0,0,0,0.1);
+        }
+        .search-box input, .search-box select{
+            padding: 10px;
+            width: 45%;
+            margin-right: 10px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+        }
+        .teacher-list{
+            margin-top: 30px;
+        }
+        .teacher-card{
+            background: white;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 10px;
+            box-shadow: 0 0 8px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .teacher-info h3{
+            margin-bottom: 5px;
+        }
+        .book-btn{
+            padding: 10px 18px;
+            background: #2d6cdf;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .book-btn:hover{
+            background: #1f54b6;
+        }
+    </style>
+
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <a href="/student/dashboard.html">Home</a>
+        <a href="/student/search.html">Search Teacher</a>
+        <a href="/student/book.html">Book Appointment</a>
+        <a href="/student/messages.html">Messages</a>
+        <a href="/auth/login.html">Logout</a>
+    </div>
+
+    <div class="container">
+
+        <h2 class="title">Search Teacher</h2>
+
+        <div class="search-box">
+            <select id="department">
+                <option value="">Select Department</option>
+                <option value="CSE">CSE</option>
+                <option value="ECE">ECE</option>
+                <option value="MECH">MECH</option>
+                <option value="CIVIL">CIVIL</option>
+            </select>
+
+            <input type="text" id="search-input" placeholder="Search Teacher by Name">
+        </div>
+
+        <div class="teacher-list" id="teacherList">Loading...</div>
+
+    </div>
+
+
+<!-- ========================================================= -->
+<!--                 FIREBASE REQUIRED SCRIPTS                 -->
+<!-- ========================================================= -->
+
+<!-- Firebase Core -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+<!-- Firebase Config -->
+<script src="/config/firebase-config.js"></script>
+
+<!-- Global App Logic -->
+<script src="/app.js"></script>
+
+<script>
+
+// ======================================
+// ROLE GUARD → ONLY STUDENT CAN ACCESS
+// ======================================
+auth.onAuthStateChanged(async user => {
+    if (!user) return window.location.href = "/auth/login.html";
+
+    const u = await db.collection("users").doc(user.uid).get();
+
+    if (!u.exists || u.data().role !== "student") {
+        return window.location.href = "/auth/login.html";
+    }
+});
+
+// ======================================
+// LOAD TEACHERS REALTIME
+// ======================================
+let teachersData = [];
+
+db.collection("teachers").onSnapshot(snapshot => {
+    teachersData = [];
+
+    snapshot.forEach(doc => {
+        teachersData.push({ id: doc.id, ...doc.data() });
+    });
+
+    displayTeachers(teachersData);
+});
+
+// ======================================
+// DISPLAY TEACHERS
+// ======================================
+function displayTeachers(list) {
+    let html = "";
+
+    if (list.length === 0) {
+        html = "<p>No teachers found.</p>";
+    }
+
+    list.forEach(t => {
+        html += `
+            <div class="teacher-card">
+                <div class="teacher-info">
+                    <h3>${t.name}</h3>
+                    <p>Department: ${t.department}</p>
+                    <p>Subject: ${t.subject}</p>
+                </div>
+                <button class="book-btn" onclick="bookTeacher('${t.uid}')">Book</button>
+            </div>
+        `;
+    });
+
+    document.getElementById("teacherList").innerHTML = html;
+}
+
+// ======================================
+// BOOK → SAVE SELECTED TEACHER UID
+// ======================================
+function bookTeacher(teacherUid) {
+    localStorage.setItem("selectedTeacher", teacherUid);
+    window.location.href = "/student/book.html";
+}
+
+// ======================================
+// FILTER LOGIC
+// ======================================
+document.getElementById("department").addEventListener("change", filterTeachers);
+document.getElementById("search-input").addEventListener("keyup", filterTeachers);
+
+function filterTeachers() {
+    const dept = document.getElementById("department").value.toLowerCase();
+    const search = document.getElementById("search-input").value.toLowerCase();
+
+    const filtered = teachersData.filter(t => {
+        const deptMatch = dept === "" || t.department.toLowerCase() === dept;
+        const nameMatch = t.name.toLowerCase().includes(search);
+        return deptMatch && nameMatch;
+    });
+
+    displayTeachers(filtered);
+}
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Appointments</title>
+    <link rel="stylesheet" href="/style.css">
+
+    <style>
+        .container{
+            margin-left: 260px;
+            padding: 30px;
+        }
+
+        .title{
+            font-size: 26px;
+            font-weight: bold;
+            color: #2d6cdf;
+        }
+
+        table{
+            width: 100%;
+            margin-top: 20px;
+            border-collapse: collapse;
+            background: #fff;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 0 8px rgba(0,0,0,0.1);
+        }
+
+        th, td{
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th{
+            background: #2d6cdf;
+            color: #fff;
+            text-align: left;
+        }
+
+        .btn-approve{
+            background: green;
+            color: #fff;
+            padding: 8px 14px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .btn-cancel{
+            background: red;
+            color: #fff;
+            padding: 8px 14px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .btn-approve:hover{ background:#0a720a; }
+        .btn-cancel:hover{ background:#c11111; }
+    </style>
+
+<link rel="stylesheet" href="/style.css"></head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <a href="dashboard.html">Dashboard</a>
+        <a href="add-teacher.html">Add Teacher</a>
+        <a href="manage-teachers.html">Update/Delete Teacher</a>
+        <a href="approve-students.html">Approve Students</a>
+        <a href="appointments.html">View Appointments</a>
+        <a href="messages.html">Messages</a>
+        <a href="../auth/login.html">Logout</a>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="container">
+
+        <h2 class="title">All Appointments</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Teacher</th>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Reason</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody id="appointmentTable"></tbody>
+        </table>
+
+    </div>
+
+    <!-- Firebase Core -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+    <!-- Firebase Config -->
+    <script src="/config/firebase-config.js"></script>
+
+    <!-- Global App Logic -->
+    <script src="/app.js"></script>
+
+<script>
+// ===============================
+// LOAD ALL APPOINTMENTS
+// ===============================
+db.collection("appointments")
+  .orderBy("createdAt", "desc")
+  .onSnapshot(snapshot => {
+
+    let html = "";
+
+    if (snapshot.empty) {
+        html = `<tr><td colspan="7">No appointments found.</td></tr>`;
+    }
+
+    snapshot.forEach(doc => {
+        const a = doc.data();
+
+        html += `
+            <tr>
+                <td>${a.studentId}</td>
+                <td>${a.teacher}</td>
+                <td>${a.date}</td>
+                <td>${a.time}</td>
+                <td>${a.reason}</td>
+                <td>${a.status}</td>
+
+                <td>
+                    <button class="btn-approve" onclick="updateAppointmentStatus('${doc.id}', 'approved')">Approve</button>
+                    <button class="btn-cancel" onclick="updateAppointmentStatus('${doc.id}', 'cancelled')">Cancel</button>
+                </td>
+            </tr>
+        `;
+    });
+
+    document.getElementById("appointmentTable").innerHTML = html;
+});
+</script>
+
+</body>
+</html>

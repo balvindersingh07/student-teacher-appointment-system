@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Appointment System</title>
+    <link rel="stylesheet" href="/style.css">
+
+    <style>
+        .login-container{
+            width: 350px;
+            background: #fff;
+            margin: 120px auto;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        .login-container h2{
+            text-align: center;
+            margin-bottom: 20px;
+            color: #2d6cdf;
+        }
+        .input-field{ margin-bottom: 15px; }
+        .input-field label{
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        .input-field input, select{
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+        .login-btn{
+            width: 100%;
+            padding: 12px;
+            margin-top: 10px;
+            background: #2d6cdf;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .login-btn:hover{ background: #1f54b6; }
+        .link{ text-align:center; margin-top:12px; }
+        .link a{ color:#2d6cdf; text-decoration:none; }
+    </style>
+
+</head>
+<body>
+
+    <div class="login-container">
+        <h2>Login</h2>
+
+        <div class="input-field">
+            <label>Select Role</label>
+            <select id="role">
+                <option value="student">Student</option>
+                <option value="teacher">Teacher</option>
+                <option value="admin">Admin</option>
+            </select>
+        </div>
+
+        <div class="input-field">
+            <label>Email</label>
+            <input type="email" id="email" placeholder="Enter Email">
+        </div>
+
+        <div class="input-field">
+            <label>Password</label>
+            <input type="password" id="password" placeholder="Enter Password">
+        </div>
+
+        <button class="login-btn" onclick="login()">Login</button>
+
+        <div class="link">
+            <a href="/auth/register.html">Create Account</a>
+        </div>
+    </div>
+
+
+    <!-- Firebase Core -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+    <!-- Firebase Config -->
+    <script src="/config/firebase-config.js"></script>
+
+    <!-- Global App Logic -->
+    <script src="/app.js"></script>
+
+    <!-- Auth Functions -->
+    <script src="/auth/auth.js"></script>
+
+</body>
+</html>

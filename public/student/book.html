@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Appointment</title>
+    <link rel="stylesheet" href="/style.css">
+
+    <style>
+        .container{
+            margin-left: 260px;
+            padding: 30px;
+        }
+
+        .title{
+            font-size: 26px;
+            font-weight: bold;
+            color: #2d6cdf;
+        }
+
+        .form-box{
+            background: #fff;
+            padding: 25px;
+            margin-top: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 8px rgba(0,0,0,0.1);
+            width: 450px;
+        }
+
+        label{
+            font-weight: bold;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        input, select, textarea{
+            width: 100%;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            margin-bottom: 15px;
+        }
+
+        .submit-btn{
+            width: 100%;
+            padding: 12px;
+            background: #2d6cdf;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .submit-btn:hover{
+            background: #1f54b6;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <a href="/student/dashboard.html">Home</a>
+        <a href="/student/search.html">Search Teacher</a>
+        <a href="/student/book.html">Book Appointment</a>
+        <a href="/student/messages.html">Messages</a>
+        <a href="/auth/login.html">Logout</a>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="container">
+        <h2 class="title">Book Appointment</h2>
+
+        <div class="form-box">
+
+            <label>Select Teacher</label>
+            <select id="teacher">
+                <option value="">Loading teachers...</option>
+            </select>
+
+            <label>Select Date</label>
+            <input type="date" id="date">
+
+            <label>Select Time</label>
+            <input type="time" id="time">
+
+            <label>Reason / Message</label>
+            <textarea id="reason" rows="4" placeholder="Explain your purpose"></textarea>
+
+            <button class="submit-btn" onclick="bookNow()">Book Appointment</button>
+        </div>
+    </div>
+
+
+<!-- ========================================================= -->
+<!--                 FIREBASE REQUIRED SCRIPTS                 -->
+<!-- ========================================================= -->
+
+<!-- Firebase Core -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+<!-- Firebase Config -->
+<script src="/config/firebase-config.js"></script>
+
+<!-- Global App Logic -->
+<script src="/app.js"></script>
+
+<script>
+// =======================================================
+//  ROLE PROTECTION → ONLY STUDENT CAN ACCESS
+// =======================================================
+auth.onAuthStateChanged(async user => {
+    if (!user) return window.location.href = "/auth/login.html";
+
+    const u = await db.collection("users").doc(user.uid).get();
+    if (!u.exists || u.data().role !== "student") {
+        return window.location.href = "/auth/login.html";
+    }
+});
+
+
+// =======================================================
+//  LOAD TEACHERS LIST
+// =======================================================
+db.collection("teachers").orderBy("name").onSnapshot(snapshot => {
+    const select = document.getElementById("teacher");
+    select.innerHTML = `<option value="">Select Teacher</option>`;
+
+    snapshot.forEach(doc => {
+        let t = doc.data();
+        select.innerHTML += `<option value="${t.uid}">${t.name}</option>`;
+    });
+
+    // Auto-select teacher if coming from search page
+    const selectedTeacher = localStorage.getItem("selectedTeacher");
+    if (selectedTeacher) {
+        select.value = selectedTeacher;
+        localStorage.removeItem("selectedTeacher");
+    }
+});
+
+
+// =======================================================
+//       BOOK APPOINTMENT (Using app.js global function)
+// =======================================================
+function bookNow() {
+
+    const teacherId = document.getElementById("teacher").value;
+    const date = document.getElementById("date").value;
+    const time = document.getElementById("time").value;
+    const reason = document.getElementById("reason").value;
+
+    const user = auth.currentUser;
+
+    if (!user) return alert("Login required!");
+
+    if (!teacherId || !date || !time || !reason) {
+        return alert("Please fill all fields.");
+    }
+
+    // Save appointment through global function in app.js
+    saveAppointment(user.uid, teacherId, date, time, reason);
+
+    // Reset fields
+    document.getElementById("teacher").value = "";
+    document.getElementById("date").value = "";
+    document.getElementById("time").value = "";
+    document.getElementById("reason").value = "";
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Messages</title>
+    <link rel="stylesheet" href="/style.css">
+
+    <style>
+        .container{
+            margin-left: 260px;
+            padding: 30px;
+        }
+
+        .title{
+            font-size: 26px;
+            font-weight: bold;
+            color: #2d6cdf;
+        }
+
+        .chat-box{
+            display: flex;
+            margin-top: 20px;
+        }
+
+        .list{
+            width: 30%;
+            background: #fff;
+            height: 500px;
+            overflow-y: auto;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 8px rgba(0,0,0,0.1);
+        }
+
+        .list div{
+            padding: 10px;
+            margin-bottom: 10px;
+            background: #f1f3f6;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .list div:hover{
+            background:#dfe3ea;
+        }
+
+        .chat-window{
+            width: 70%;
+            background: #fff;
+            margin-left: 20px;
+            padding: 20px;
+            height: 500px;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 8px rgba(0,0,0,0.1);
+        }
+
+        .messages{
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .input-area{
+            display: flex;
+            margin-top: 10px;
+        }
+
+        .input-area input{
+            width: 85%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        .input-area button{
+            width: 15%;
+            margin-left: 10px;
+            background: #2d6cdf;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .input-area button:hover{
+            background: #1f54b6;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <a href="/teacher/dashboard.html">Home</a>
+        <a href="/teacher/schedule.html">Schedule Appointment</a>
+        <a href="/teacher/appointments.html">View Appointments</a>
+        <a href="/teacher/messages.html">Messages</a>
+        <a href="/auth/login.html">Logout</a>
+    </div>
+
+    <!-- MAIN AREA -->
+    <div class="container">
+        <h2 class="title">Messages</h2>
+
+        <div class="chat-box">
+
+            <!-- STUDENT LIST -->
+            <div class="list" id="studentList">
+                <p>Loading students...</p>
+            </div>
+
+            <!-- CHAT WINDOW -->
+            <div class="chat-window">
+                <div class="messages" id="chatMessages">
+                    <p>Select a student to start chat</p>
+                </div>
+
+                <div class="input-area">
+                    <input type="text" id="teacherMessageInput" placeholder="Type your message...">
+                    <button onclick="sendTeacherMessage()">Send</button>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+<!-- ========================================================= -->
+<!--                 FIREBASE REQUIRED SCRIPTS                 -->
+<!-- ========================================================= -->
+
+<!-- Firebase Core -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+<!-- Firebase Config -->
+<script src="/config/firebase-config.js"></script>
+
+<!-- Global App Logic -->
+<script src="/app.js"></script>
+
+<script>
+
+let selectedStudentId = null;
+let teacherId = null;
+
+// ====================================================
+//      ROLE GUARD → ONLY TEACHERS CAN ACCESS
+// ====================================================
+auth.onAuthStateChanged(async user => {
+    if (!user) return window.location.href = "/auth/login.html";
+
+    const u = await db.collection("users").doc(user.uid).get();
+    if (!u.exists || u.data().role !== "teacher") {
+        return window.location.href = "/auth/login.html";
+    }
+
+    teacherId = user.uid;
+    loadApprovedStudents();
+});
+
+
+// ====================================================
+//      LOAD APPROVED STUDENTS
+// ====================================================
+function loadApprovedStudents() {
+
+    db.collection("students")
+        .where("status", "==", "approved")
+        .orderBy("fullname")
+        .get()
+        .then(snapshot => {
+
+            const list = document.getElementById("studentList");
+            list.innerHTML = "";
+
+            snapshot.forEach(doc => {
+                const s = doc.data();
+                list.innerHTML += `
+                    <div onclick="openChat('${doc.id}', '${s.fullname}')">
+                        👨‍🎓 ${s.fullname}
+                    </div>
+                `;
+            });
+        });
+}
+
+
+// ====================================================
+//      OPEN CHAT WITH A STUDENT
+// ====================================================
+function openChat(studentId, studentName) {
+
+    selectedStudentId = studentId;
+
+    document.getElementById("chatMessages").innerHTML =
+        `<p>Loading chat with ${studentName}...</p>`;
+
+    db.collection("messages")
+        .where("participants", "array-contains", teacherId)
+        .orderBy("timestamp")
+        .onSnapshot(snapshot => {
+
+            let chatHTML = "";
+
+            snapshot.forEach(doc => {
+                const m = doc.data();
+
+                if (
+                    (m.senderId === teacherId && m.receiverId === studentId) ||
+                    (m.senderId === studentId && m.receiverId === teacherId)
+                ) {
+                    chatHTML += `
+                        <p><b>${m.senderId === teacherId ? "You" : studentName}:</b>
+                        ${m.message}</p>
+                    `;
+                }
+            });
+
+            document.getElementById("chatMessages").innerHTML =
+                chatHTML || "<p>No messages yet...</p>";
+        });
+}
+
+
+// ====================================================
+//      TEACHER SENDS A MESSAGE
+// ====================================================
+function sendTeacherMessage() {
+
+    const msg = document.getElementById("teacherMessageInput").value.trim();
+    if (!msg || !selectedStudentId) return;
+
+    db.collection("messages").add({
+        senderId: teacherId,
+        receiverId: selectedStudentId,
+        participants: [teacherId, selectedStudentId],
+        message: msg,
+        timestamp: new Date()
+    });
+
+    document.getElementById("teacherMessageInput").value = "";
+}
+
+</script>
+
+</body>
+</html>

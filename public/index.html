@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student–Teacher Appointment System</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+    <!-- HEADER -->
+    <header class="header">
+        <h2 class="logo">Appointment System</h2>
+
+        <nav class="nav">
+            <a href="/auth/login.html" class="btn">Login</a>
+            <a href="/auth/register.html" class="btn btn-outline">Register</a>
+        </nav>
+    </header>
+
+    <!-- HERO SECTION -->
+    <section class="hero">
+        <h1>Book Appointments Easily</h1>
+        <p>A simple web-based platform for students and teachers to schedule appointments anytime, anywhere.</p>
+
+        <button class="hero-btn" onclick="window.location.href='/auth/login.html'">
+            Get Started
+        </button>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <p>© 2025 Student–Teacher Appointment System</p>
+    </footer>
+
+
+    <!-- Firebase Core SDK -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+    <!-- Firebase Config -->
+    <script src="/config/firebase-config.js"></script>
+
+    <!-- Global App Logic -->
+    <script src="/app.js"></script>
+
+</body>
+</html>
